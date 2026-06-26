@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mister Dentist — ตรวจสอบอาการ</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sky: #0ea5e9;
+  --sky-dark: #0284c7;
+  --sky-light: #e0f2fe;
+  --green: #22c55e;
+  --green-light: #dcfce7;
+  --amber: #f59e0b;
+  --amber-light: #fef3c7;
+  --red: #ef4444;
+  --red-light: #fee2e2;
+  --slate: #1e293b;
+  --slate-mid: #64748b;
+  --slate-light: #f1f5f9;
+  --white: #ffffff;
+  --radius: 20px;
+  --radius-sm: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Kanit', sans-serif;
+  background: linear-gradient(160deg, #e0f2fe 0%, #f0f9ff 40%, #f8fafc 100%);
+  min-height: 100vh;
+  color: var(--slate);
+}
+#app { max-width: 480px; margin: 0 auto; padding: 0 0 80px; min-height: 100vh; }
+
+/* HEADER */
+.header {
+  background: linear-gradient(135deg, var(--sky-dark) 0%, var(--sky) 100%);
+  padding: 28px 24px 24px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content: ''; position: absolute; top: -40px; right: -40px;
+  width: 160px; height: 160px; border-radius: 50%; background: rgba(255,255,255,0.08);
+}
+.header::after {
+  content: ''; position: absolute; bottom: -50px; left: -30px;
+  width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.06);
+}
+.header-icon { font-size: 44px; display: block; margin-bottom: 8px; animation: float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+.header h1 { font-size: 22px; font-weight: 700; color: white; letter-spacing: 0.02em; position: relative; z-index: 1; }
+.header p { font-size: 13px; font-weight: 300; color: rgba(255,255,255,0.85); margin-top: 4px; position: relative; z-index: 1; }
+
+/* PROGRESS */
+.progress-wrap {
+  background: white; padding: 14px 24px; border-bottom: 1px solid #e2e8f0;
+  display: flex; align-items: center; gap: 12px;
+}
+.progress-track { flex: 1; height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--sky-dark), var(--sky)); border-radius: 99px; transition: width 0.4s ease; }
+.progress-text { font-size: 12px; color: var(--slate-mid); white-space: nowrap; }
+
+/* SCREENS */
+.screen { display: none; padding: 24px 20px; animation: slideUp 0.35s ease; }
+.screen.active { display: block; }
+@keyframes slideUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+/* QUESTION */
+.question-label { font-size: 12px; font-weight: 600; color: var(--sky-dark); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.question-text { font-size: 20px; font-weight: 700; line-height: 1.4; margin-bottom: 24px; color: var(--slate); }
+.question-sub { font-size: 14px; font-weight: 400; color: var(--slate-mid); margin-top: 6px; }
+
+/* OPTIONS */
+.options { display: flex; flex-direction: column; gap: 12px; }
+.option-btn {
+  display: flex; align-items: center; gap: 16px; background: white;
+  border: 2px solid #e2e8f0; border-radius: var(--radius-sm); padding: 16px 18px;
+  cursor: pointer; text-align: left; transition: all 0.2s ease;
+  font-family: 'Kanit', sans-serif; width: 100%;
+}
+.option-btn:hover, .option-btn:active { border-color: var(--sky); background: var(--sky-light); transform: translateX(4px); }
+.option-icon { font-size: 28px; min-width: 36px; text-align: center; line-height: 1; }
+.option-body { flex: 1; }
+.option-title { font-size: 15px; font-weight: 600; color: var(--slate); display: block; }
+.option-desc { font-size: 12px; color: var(--slate-mid); font-weight: 400; margin-top: 2px; display: block; }
+.option-arrow { color: #cbd5e1; font-size: 18px; }
+
+/* TREATMENT GRID */
+.treatment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.treatment-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; background: white; border: 2px solid #e2e8f0; border-radius: var(--radius-sm);
+  padding: 18px 12px; cursor: pointer; text-align: center; transition: all 0.2s ease;
+  font-family: 'Kanit', sans-serif;
+}
+.treatment-btn:hover, .treatment-btn:active { border-color: var(--sky); background: var(--sky-light); transform: translateY(-2px); }
+.treatment-btn .t-icon { font-size: 32px; line-height: 1; }
+.treatment-btn .t-name { font-size: 13px; font-weight: 600; color: var(--slate); }
+
+/* RESULTS */
+.result-card { border-radius: var(--radius); padding: 28px 24px; margin-bottom: 16px; text-align: center; position: relative; overflow: hidden; }
+.result-card::before { content: ''; position: absolute; top: -30px; right: -30px; width: 100px; height: 100px; border-radius: 50%; opacity: 0.15; }
+.result-safe { background: var(--green-light); border: 2px solid #86efac; }
+.result-safe::before { background: var(--green); }
+.result-safe .result-badge { background: var(--green); color: white; }
+.result-warning { background: var(--amber-light); border: 2px solid #fcd34d; }
+.result-warning::before { background: var(--amber); }
+.result-warning .result-badge { background: var(--amber); color: white; }
+.result-emergency { background: var(--red-light); border: 2px solid #fca5a5; animation: pulse-border 2s ease-in-out infinite; }
+@keyframes pulse-border { 0%,100%{border-color:#fca5a5} 50%{border-color:var(--red)} }
+.result-emergency::before { background: var(--red); }
+.result-emergency .result-badge { background: var(--red); color: white; }
+.result-emoji { font-size: 52px; display: block; margin-bottom: 12px; animation: pop 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes pop { from{transform:scale(0.5);opacity:0} to{transform:scale(1);opacity:1} }
+.result-badge { display: inline-block; padding: 4px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 10px; }
+.result-title { font-size: 22px; font-weight: 700; color: var(--slate); margin-bottom: 8px; }
+.result-subtitle { font-size: 14px; color: var(--slate-mid); line-height: 1.6; }
+
+/* FIRST AID */
+.firstaid-box { background: white; border-radius: var(--radius-sm); padding: 20px; margin-bottom: 16px; border-left: 4px solid var(--sky); }
+.firstaid-box h3 { font-size: 14px; font-weight: 700; color: var(--sky-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.firstaid-box ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.firstaid-box li { font-size: 14px; line-height: 1.5; color: var(--slate); display: flex; gap: 10px; align-items: flex-start; }
+.firstaid-box li::before { content: '•'; color: var(--sky); font-weight: 700; min-width: 12px; margin-top: 1px; }
+
+/* DISCLAIMER */
+.disclaimer { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-sm); padding: 14px 16px; font-size: 12px; color: var(--slate-mid); line-height: 1.6; margin-bottom: 16px; }
+.disclaimer strong { color: var(--slate); }
+
+/* BUTTONS */
+.btn-contact {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 18px;
+  background: linear-gradient(135deg, #06c755, #00b348); color: white; border: none;
+  border-radius: var(--radius-sm); font-family: 'Kanit', sans-serif; font-size: 16px; font-weight: 700;
+  cursor: pointer; text-decoration: none; margin-bottom: 12px; transition: opacity 0.2s;
+  box-shadow: 0 4px 20px rgba(6,199,85,0.35);
+}
+.btn-contact:hover { opacity: 0.9; }
+.btn-contact:active { transform: scale(0.98); }
+.btn-restart {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px;
+  background: transparent; color: var(--slate-mid); border: 2px solid #e2e8f0; border-radius: var(--radius-sm);
+  font-family: 'Kanit', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+}
+.btn-restart:hover { border-color: var(--sky); color: var(--sky-dark); }
+.btn-start {
+  display: inline-flex; align-items: center; gap: 10px; padding: 18px 40px;
+  background: linear-gradient(135deg, var(--sky-dark), var(--sky)); color: white; border: none;
+  border-radius: 99px; font-family: 'Kanit', sans-serif; font-size: 17px; font-weight: 700;
+  cursor: pointer; box-shadow: 0 6px 24px rgba(14,165,233,0.4); transition: transform 0.2s, box-shadow 0.2s;
+}
+.btn-start:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(14,165,233,0.45); }
+
+/* BACK */
+.back-btn {
+  display: inline-flex; align-items: center; gap: 6px; background: none; border: none;
+  color: var(--sky-dark); font-family: 'Kanit', sans-serif; font-size: 14px; font-weight: 500;
+  cursor: pointer; padding: 4px 0; margin-bottom: 20px;
+}
+.back-btn:hover { opacity: 0.7; }
+
+/* DIVIDER */
+/* divider removed */
+
+/* HOME */
+.home-hero { text-align: center; padding: 32px 20px 24px; }
+.home-hero .big-icon { font-size: 64px; display: block; margin-bottom: 16px; animation: float 3s ease-in-out infinite; }
+.home-hero h2 { font-size: 24px; font-weight: 700; color: var(--slate); margin-bottom: 8px; }
+.home-hero p { font-size: 14px; color: var(--slate-mid); line-height: 1.7; max-width: 320px; margin: 0 auto 28px; }
+.section-label { padding: 0 20px; font-size: 11px; font-weight: 700; color: var(--slate-mid); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; display: block; }
+
+.footer { text-align: center; padding: 20px; font-size: 11px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HEADER -->
+<div class="header">
+  <span class="header-icon">🦷</span>
+  <h1>Mister Dentist</h1>
+  <p>ตรวจสอบอาการหลังการรักษา — ฉันต้องรีบไปหาหมอไหม?</p>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-wrap" id="progressBar" style="display:none;">
+  <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <span class="progress-text" id="progressText"></span>
+</div>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="home-hero">
+    <span class="big-icon">😬</span>
+    <h2>มีอาการผิดปกติใช่ไหม?</h2>
+    <p>เลือกการรักษาที่คุณได้รับ แล้วเราจะช่วยประเมินว่าต้องทำอะไรต่อไป</p>
+    <button class="btn-start" onclick="startChecker()">🔍 เริ่มตรวจสอบอาการ</button>
+  </div>
+  <span class="section-label">การรักษาที่รองรับ</span>
+  <div style="padding:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;">
+    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate-mid);display:flex;align-items:center;gap:8px;"><span>🔩</span> จัดฟัน</div>
+    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate-mid);display:flex;align-items:center;gap:8px;"><span>🦷</span> ถอนฟัน / ผ่าฟันคุด</div>
+    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate-mid);display:flex;align-items:center;gap:8px;"><span>🧹</span> ขูดหินปูน</div>
+    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate-mid);display:flex;align-items:center;gap:8px;"><span>🔵</span> อุดฟัน</div>
+    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate-mid);display:flex;align-items:center;gap:8px;"><span>🔬</span> รักษารากฟัน</div>
+    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate-mid);display:flex;align-items:center;gap:8px;"><span>👑</span> ครอบฟัน/ปลอม</div>
+    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate-mid);display:flex;align-items:center;gap:8px;"><span>✨</span> ฟอกสีฟัน</div>
+    <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate-mid);display:flex;align-items:center;gap:8px;"><span>🛡️</span> รีเทนเนอร์</div>
+  </div>
+  <div class="disclaimer" style="margin:0 20px;">
+    <strong>⚠️ หมายเหตุ:</strong> ข้อมูลนี้ใช้เพื่อประเมินเบื้องต้นเท่านั้น ไม่ใช่การวินิจฉัยทางการแพทย์ หากมีข้อสงสัย ควรปรึกษาทันตแพทย์โดยตรง
+  </div>
+</div>
+
+<!-- Q1: เลือกการรักษา -->
+<div class="screen" id="screen-treatment">
+  <button class="back-btn" onclick="goHome()">← กลับหน้าหลัก</button>
+  <div class="question-label">ขั้นตอนที่ 1</div>
+  <div class="question-text">คุณได้รับการรักษาอะไร?<div class="question-sub">เลือกที่ตรงกับการรักษาของคุณ</div></div>
+  <div class="treatment-grid">
+    <button class="treatment-btn" onclick="selectTreatment('braces')"><span class="t-icon">🔩</span><span class="t-name">จัดฟัน</span></button>
+    <button class="treatment-btn" onclick="selectTreatment('extraction')"><span class="t-icon">🦷</span><span class="t-name">ถอนฟัน /<br>ผ่าฟันคุด</span></button>
+    <button class="treatment-btn" onclick="selectTreatment('scaling')"><span class="t-icon">🧹</span><span class="t-name">ขูดหินปูน</span></button>
+    <button class="treatment-btn" onclick="selectTreatment('filling')"><span class="t-icon">🔵</span><span class="t-name">อุดฟัน</span></button>
+    <button class="treatment-btn" onclick="selectTreatment('rootcanal')"><span class="t-icon">🔬</span><span class="t-name">รักษารากฟัน</span></button>
+    <button class="treatment-btn" onclick="selectTreatment('crown')"><span class="t-icon">👑</span><span class="t-name">ครอบ/ปลอมฟัน</span></button>
+    <button class="treatment-btn" onclick="selectTreatment('whitening')"><span class="t-icon">✨</span><span class="t-name">ฟอกสีฟัน</span></button>
+    <button class="treatment-btn" onclick="selectTreatment('retainer')"><span class="t-icon">🛡️</span><span class="t-name">รีเทนเนอร์</span></button>
+  </div>
+</div>
+
+<!-- ===== BRACES ===== -->
+<div class="screen" id="screen-braces-q1">
+  <button class="back-btn" onclick="goTreatment()">← เปลี่ยนการรักษา</button>
+  <div class="question-label">จัดฟัน — คำถามที่ 1</div>
+  <div class="question-text">ตอนนี้มีปัญหาอะไร?</div>
+  <div class="options">
+    <button class="option-btn" onclick="goScreen('screen-braces-wire')"><span class="option-icon">🔩</span><span class="option-body"><span class="option-title">ลวดมีปัญหา</span><span class="option-desc">ลวดหัก / ยื่นออก / หลุดจากแบร็กเก็ต</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-braces-elastic')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">ยางหลุด / ขาด</span><span class="option-desc">ยางที่ล็อคลวดไว้หลุดออกหรือขาด</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-braces-pain')"><span class="option-icon">😣</span><span class="option-body"><span class="option-title">เจ็บปวด</span><span class="option-desc">เจ็บฟัน เจ็บเหงือก หรือเจ็บแก้ม</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-braces-bracket')"><span class="option-icon">🦷</span><span class="option-body"><span class="option-title">แบร็กเก็ตหลุด</span><span class="option-desc">ตัวล็อคที่ติดอยู่กับฟันหลุดออก</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-screw-q1')"><span class="option-icon">🔧</span><span class="option-body"><span class="option-title">สกรู (Mini-screw) มีปัญหา</span><span class="option-desc">สกรูโยก / หลุด / ขูดแก้ม / เจ็บ</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ / ไม่แน่ใจ</span><span class="option-desc">อาการที่ไม่อยู่ในรายการ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ===== MINI-SCREW ===== -->
+<div class="screen" id="screen-screw-q1">
+  <button class="back-btn" onclick="goScreen('screen-braces-q1')">← ย้อนกลับ</button>
+  <div class="question-label">สกรู (Mini-screw) — คำถามที่ 2</div>
+  <div class="question-text">มีปัญหาอะไรกับสกรู?</div>
+  <div class="options">
+    <button class="option-btn" onclick="goScreen('screen-screw-loose')"><span class="option-icon">🔧</span><span class="option-body"><span class="option-title">สกรูโยก / หลวม</span><span class="option-desc">สกรูขยับได้ หรือรู้สึกหลวมกว่าเดิม</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('screw-fallen')"><span class="option-icon">❌</span><span class="option-body"><span class="option-title">สกรูหลุดออกมา</span><span class="option-desc">สกรูหลุดออกจากเหงือก/กระดูกทั้งตัว</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-screw-cheek')"><span class="option-icon">😖</span><span class="option-body"><span class="option-title">สกรูขูดกระพุ้งแก้ม</span><span class="option-desc">สกรูครูดหรือทิ่มแก้มด้านใน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-screw-pain')"><span class="option-icon">😣</span><span class="option-body"><span class="option-title">ปวด / บวม บริเวณสกรู</span><span class="option-desc">เจ็บหรือบวมรอบๆ ตำแหน่งสกรู</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('screw-bleed')"><span class="option-icon">🩸</span><span class="option-body"><span class="option-title">เลือดออกบริเวณสกรู</span><span class="option-desc">มีเลือดซึมรอบๆ ตัวสกรู</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ / ไม่แน่ใจ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- สกรูโยก -->
+<div class="screen" id="screen-screw-loose">
+  <button class="back-btn" onclick="goScreen('screen-screw-q1')">← ย้อนกลับ</button>
+  <div class="question-label">สกรู — คำถามที่ 3</div>
+  <div class="question-text">สกรูโยกมากแค่ไหน?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('screw-loose-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">โยกเล็กน้อย — ยังอยู่ในตำแหน่ง</span><span class="option-desc">ขยับได้นิดหน่อย ยังไม่หลุด</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('screw-loose-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">โยกมาก / เกือบหลุด</span><span class="option-desc">ขยับได้มาก หรือเกือบหลุดออกมา</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- สกรูขูดแก้ม -->
+<div class="screen" id="screen-screw-cheek">
+  <button class="back-btn" onclick="goScreen('screen-screw-q1')">← ย้อนกลับ</button>
+  <div class="question-label">สกรู — คำถามที่ 3</div>
+  <div class="question-text">สกรูขูดแก้มแล้วมีแผลไหม?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('screw-cheek-wound')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">มีแผล / เจ็บมาก</span><span class="option-desc">แก้มเป็นแผลหรือเจ็บจนทานข้าวลำบาก</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('screw-cheek-mild')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">ระคายเคือง — ยังไม่มีแผล</span><span class="option-desc">รู้สึกครูดแต่ยังพอทนได้</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- สกรูปวด -->
+<div class="screen" id="screen-screw-pain">
+  <button class="back-btn" onclick="goScreen('screen-screw-q1')">← ย้อนกลับ</button>
+  <div class="question-label">สกรู — คำถามที่ 3</div>
+  <div class="question-text">ฝังสกรูมานานแค่ไหนแล้ว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('screw-pain-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">น้อยกว่า 5 วัน</span><span class="option-desc">เพิ่งฝังสกรูมาไม่นาน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('screw-pain-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">5 วันขึ้นไป ยังปวด/บวมอยู่</span><span class="option-desc">ปวดไม่ดีขึ้นหลัง 5 วัน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('screw-pain-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">บวมมากขึ้น / มีหนอง / มีไข้</span><span class="option-desc">อาการแย่ลงหรือมีสัญญาณติดเชื้อ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-braces-wire">
+  <button class="back-btn" onclick="goScreen('screen-braces-q1')">← ย้อนกลับ</button>
+  <div class="question-label">จัดฟัน — คำถามที่ 2</div>
+  <div class="question-text">ลวดทิ่มหรือครูดแก้ม/เหงือกหรือไม่?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('braces-wire-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">ใช่ — ทิ่มและเจ็บมาก</span><span class="option-desc">มีแผล เลือดออก หรือทานข้าวไม่ได้</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('braces-wire-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">ทิ่มเล็กน้อย — ยังพอทนได้</span><span class="option-desc">ระคายเคืองเล็กน้อย ยังกินข้าวได้</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('braces-wire-safe')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">ไม่ทิ่ม ไม่เจ็บ</span><span class="option-desc">ลวดหลุดหรือหักแต่ไม่รบกวน</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-braces-elastic">
+  <button class="back-btn" onclick="goScreen('screen-braces-q1')">← ย้อนกลับ</button>
+  <div class="question-label">จัดฟัน — คำถามที่ 2</div>
+  <div class="question-text">ยางหลุดกี่ตัว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('braces-elastic-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">หลุดหลายตัว (3 ตัวขึ้นไป)</span><span class="option-desc">หรือหลุดต่อเนื่องหลายซี่</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('braces-elastic-safe')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">หลุด 1–2 ตัว</span><span class="option-desc">ลวดยังอยู่ในร่อง</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-braces-pain">
+  <button class="back-btn" onclick="goScreen('screen-braces-q1')">← ย้อนกลับ</button>
+  <div class="question-label">จัดฟัน — คำถามที่ 2</div>
+  <div class="question-text">เพิ่งเปลี่ยนลวดมาน้อยกว่า 5 วันไหม?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('braces-pain-normal')"><span class="option-icon">🔵</span><span class="option-body"><span class="option-title">ใช่ — เปลี่ยนมาไม่นาน</span><span class="option-desc">น้อยกว่า 5 วัน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-braces-pain2')"><span class="option-icon">🔘</span><span class="option-body"><span class="option-title">ไม่ใช่ — เจ็บมาหลายวันแล้ว</span><span class="option-desc">เกิน 5 วัน หรือไม่แน่ใจ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-braces-pain2">
+  <button class="back-btn" onclick="goScreen('screen-braces-pain')">← ย้อนกลับ</button>
+  <div class="question-label">จัดฟัน — คำถามที่ 3</div>
+  <div class="question-text">ระดับความเจ็บปวดเป็นอย่างไร?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('braces-pain-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">เจ็บมาก — ทนไม่ได้</span><span class="option-desc">ส่งผลต่อการกิน นอน หรือพูด</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('braces-pain-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">เจ็บปานกลาง — พอทนได้</span><span class="option-desc">รำคาญแต่ใช้ชีวิตได้</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('braces-pain-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">เจ็บเล็กน้อย / ดีขึ้นแล้ว</span><span class="option-desc">เริ่มทุเลาหรือแทบไม่เจ็บแล้ว</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-braces-bracket">
+  <button class="back-btn" onclick="goScreen('screen-braces-q1')">← ย้อนกลับ</button>
+  <div class="question-label">จัดฟัน — คำถามที่ 2</div>
+  <div class="question-text">แบร็กเก็ตหลุดกี่ตัว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('braces-bracket-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">หลุด 2 ตัวขึ้นไป</span><span class="option-desc">หรือหลุดซ้ำภายในเดือนเดียวกัน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('braces-bracket-safe')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">หลุด 1 ตัว</span><span class="option-desc">ลวดยังอยู่ ไม่เจ็บ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ===== EXTRACTION ===== -->
+<div class="screen" id="screen-extraction-q1">
+  <button class="back-btn" onclick="goTreatment()">← เปลี่ยนการรักษา</button>
+  <div class="question-label">ถอนฟัน / ผ่าฟันคุด — คำถามที่ 1</div>
+  <div class="question-text">คุณได้รับการรักษาอะไร?</div>
+  <div class="options">
+    <button class="option-btn" onclick="goScreen('screen-extraction-q2')"><span class="option-icon">🦷</span><span class="option-body"><span class="option-title">ถอนฟันปกติ</span><span class="option-desc">ถอนฟันทั่วไป ไม่ต้องผ่าตัด</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-wisdom-q1')"><span class="option-icon">🔪</span><span class="option-body"><span class="option-title">ผ่าฟันคุด</span><span class="option-desc">ผ่าตัดเพื่อนำฟันคุดออก</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ถอนฟันปกติ Q2 -->
+<div class="screen" id="screen-extraction-q2">
+  <button class="back-btn" onclick="goScreen('screen-extraction-q1')">← ย้อนกลับ</button>
+  <div class="question-label">ถอนฟัน — คำถามที่ 2</div>
+  <div class="question-text">มีอาการอะไร?</div>
+  <div class="options">
+    <button class="option-btn" onclick="goScreen('screen-extraction-bleed')"><span class="option-icon">🩸</span><span class="option-body"><span class="option-title">เลือดออกไม่หยุด</span><span class="option-desc">เลือดยังซึมหรือไหลหลังถอน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-extraction-pain')"><span class="option-icon">😣</span><span class="option-body"><span class="option-title">ปวดหลังถอน</span><span class="option-desc">ปวดเบ้าฟันหลังยาชาหมดฤทธิ์</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('extraction-swelling')"><span class="option-icon">😮</span><span class="option-body"><span class="option-title">บวมมาก / มีไข้</span><span class="option-desc">บวมขยายใหญ่ขึ้น หรือมีไข้ร่วมด้วย</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ / ไม่แน่ใจ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ผ่าฟันคุด Q1 -->
+<div class="screen" id="screen-wisdom-q1">
+  <button class="back-btn" onclick="goScreen('screen-extraction-q1')">← ย้อนกลับ</button>
+  <div class="question-label">ผ่าฟันคุด — คำถามที่ 2</div>
+  <div class="question-text">มีอาการอะไร?</div>
+  <div class="options">
+    <button class="option-btn" onclick="goScreen('screen-wisdom-bleed')"><span class="option-icon">🩸</span><span class="option-body"><span class="option-title">เลือดออกไม่หยุด</span><span class="option-desc">เลือดซึมหรือไหลหลังผ่า</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-wisdom-pain')"><span class="option-icon">😣</span><span class="option-body"><span class="option-title">ปวดหลังผ่า</span><span class="option-desc">ปวดบริเวณที่ผ่าหลังยาชาหมด</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('wisdom-swelling')"><span class="option-icon">😮</span><span class="option-body"><span class="option-title">บวมมาก / มีไข้</span><span class="option-desc">บวมขยายหรือมีไข้ผิดปกติ</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('wisdom-stitch')"><span class="option-icon">🪡</span><span class="option-body"><span class="option-title">ไหมหลุด / แผลเปิด</span><span class="option-desc">ไหมที่เย็บไว้หลุดก่อนครบกำหนด</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('wisdom-numb')"><span class="option-icon">😶</span><span class="option-body"><span class="option-title">ชาปาก / ชาริมฝีปาก</span><span class="option-desc">ยังชาอยู่นานผิดปกติหลังผ่า</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ / ไม่แน่ใจ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ผ่าฟันคุด: เลือด -->
+<div class="screen" id="screen-wisdom-bleed">
+  <button class="back-btn" onclick="goScreen('screen-wisdom-q1')">← ย้อนกลับ</button>
+  <div class="question-label">ผ่าฟันคุด — คำถามที่ 3</div>
+  <div class="question-text">ผ่าฟันคุดมานานแค่ไหนแล้ว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('wisdom-bleed-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">น้อยกว่า 2 ชั่วโมง</span><span class="option-desc">เพิ่งผ่าเสร็จ ยังซึมอยู่</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('wisdom-bleed-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">2–8 ชั่วโมง ยังมีเลือด</span><span class="option-desc">กัดผ้าก๊อซแล้วแต่ยังซึม</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('wisdom-bleed-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">เกิน 8 ชั่วโมง / ไหลมาก</span><span class="option-desc">เลือดไม่หยุดหรือไหลพุ่ง</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ผ่าฟันคุด: ปวด -->
+<div class="screen" id="screen-wisdom-pain">
+  <button class="back-btn" onclick="goScreen('screen-wisdom-q1')">← ย้อนกลับ</button>
+  <div class="question-label">ผ่าฟันคุด — คำถามที่ 3</div>
+  <div class="question-text">ผ่าฟันคุดมากี่วันแล้ว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('wisdom-pain-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">1–4 วัน</span><span class="option-desc">เพิ่งผ่ามาไม่นาน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('wisdom-pain-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">4–7 วัน ปวดเพิ่มขึ้น</span><span class="option-desc">ปวดมากขึ้นหลังวันที่ 4</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('wisdom-pain-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">เกิน 7 วัน ยังปวดมาก</span><span class="option-desc">ปวดไม่ยอมดีขึ้นเลย</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-extraction-bleed">
+  <button class="back-btn" onclick="goScreen('screen-extraction-q2')">← ย้อนกลับ</button>
+  <div class="question-label">ถอนฟัน — คำถามที่ 2</div>
+  <div class="question-text">ถอนฟันมานานแค่ไหนแล้ว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('extraction-bleed-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">น้อยกว่า 1 ชั่วโมง</span><span class="option-desc">เพิ่งถอนเสร็จ ยังซึมอยู่</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('extraction-bleed-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">1–6 ชั่วโมง ยังมีเลือดอยู่</span><span class="option-desc">กัดผ้าก๊อซแล้วแต่ยังซึม</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('extraction-bleed-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">เกิน 6 ชั่วโมง / เลือดไหลมาก</span><span class="option-desc">เลือดไม่หยุดทั้งคืนหรือไหลพุ่ง</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-extraction-pain">
+  <button class="back-btn" onclick="goScreen('screen-extraction-q2')">← ย้อนกลับ</button>
+  <div class="question-label">ถอนฟัน — คำถามที่ 2</div>
+  <div class="question-text">ถอนฟันมากี่วันแล้ว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('extraction-pain-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">1–3 วัน</span><span class="option-desc">เพิ่งถอนมาไม่นาน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('extraction-pain-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">3–7 วัน ปวดเพิ่มขึ้น</span><span class="option-desc">ปวดมากขึ้นหลังวันที่ 3</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('extraction-pain-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">เกิน 7 วัน ยังปวดมาก</span><span class="option-desc">ปวดไม่ยอมดีขึ้นเลย</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ===== SCALING ===== -->
+<div class="screen" id="screen-scaling-q1">
+  <button class="back-btn" onclick="goTreatment()">← เปลี่ยนการรักษา</button>
+  <div class="question-label">ขูดหินปูน — คำถามที่ 1</div>
+  <div class="question-text">มีอาการอะไรหลังขูด?</div>
+  <div class="options">
+    <button class="option-btn" onclick="goScreen('screen-scaling-bleed')"><span class="option-icon">🩸</span><span class="option-body"><span class="option-title">เลือดออกจากเหงือก</span><span class="option-desc">เหงือกซึมหรือเลือดออกขณะแปรงฟัน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('scaling-sensitive')"><span class="option-icon">⚡</span><span class="option-body"><span class="option-title">เสียวฟันมาก</span><span class="option-desc">เสียวเมื่อดื่มน้ำเย็น/ร้อน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('scaling-pain')"><span class="option-icon">😣</span><span class="option-body"><span class="option-title">ปวดเหงือก / เหงือกบวม</span><span class="option-desc">เหงือกอักเสบหลังขูด</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-scaling-bleed">
+  <button class="back-btn" onclick="goScreen('screen-scaling-q1')">← ย้อนกลับ</button>
+  <div class="question-label">ขูดหินปูน — คำถามที่ 2</div>
+  <div class="question-text">ขูดหินปูนมานานแค่ไหนแล้ว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('scaling-bleed-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">น้อยกว่า 24 ชั่วโมง</span><span class="option-desc">เพิ่งขูดเสร็จ</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('scaling-bleed-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">มากกว่า 24 ชั่วโมง ยังซึมอยู่</span><span class="option-desc">เลือดยังออกผิดปกติ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ===== FILLING ===== -->
+<div class="screen" id="screen-filling-q1">
+  <button class="back-btn" onclick="goTreatment()">← เปลี่ยนการรักษา</button>
+  <div class="question-label">อุดฟัน — คำถามที่ 1</div>
+  <div class="question-text">มีอาการอะไร?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('filling-fallen')"><span class="option-icon">🦷</span><span class="option-body"><span class="option-title">วัสดุอุดหลุดออก</span><span class="option-desc">วัสดุที่อุดไว้หลุดหรือแตก</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-filling-bite')"><span class="option-icon">😣</span><span class="option-body"><span class="option-title">กัดแล้วเจ็บ / สูงเกิน</span><span class="option-desc">รู้สึกว่าฟันสูงหรือสบไม่ตรง</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('filling-sensitive')"><span class="option-icon">⚡</span><span class="option-body"><span class="option-title">เสียวฟันหลังอุด</span><span class="option-desc">เสียวเมื่อกินเย็น/ร้อน/หวาน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-filling-bite">
+  <button class="back-btn" onclick="goScreen('screen-filling-q1')">← ย้อนกลับ</button>
+  <div class="question-label">อุดฟัน — คำถามที่ 2</div>
+  <div class="question-text">อุดฟันมานานแค่ไหนแล้ว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('filling-bite-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">น้อยกว่า 24 ชั่วโมง</span><span class="option-desc">เพิ่งอุดเสร็จ ยาชาอาจยังหมดไม่ดี</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('filling-bite-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">มากกว่า 24 ชั่วโมง ยังเจ็บ</span><span class="option-desc">ยาชาหมดแล้วแต่ยังกัดไม่ถนัด</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ===== ROOT CANAL ===== -->
+<div class="screen" id="screen-rootcanal-q1">
+  <button class="back-btn" onclick="goTreatment()">← เปลี่ยนการรักษา</button>
+  <div class="question-label">รักษารากฟัน — คำถามที่ 1</div>
+  <div class="question-text">มีอาการอะไร?</div>
+  <div class="options">
+    <button class="option-btn" onclick="goScreen('screen-rootcanal-pain')"><span class="option-icon">😣</span><span class="option-body"><span class="option-title">ปวดหลังรักษา</span><span class="option-desc">ปวดเบ้าฟันหรือฟันซี่ที่รักษา</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('rootcanal-swelling')"><span class="option-icon">😮</span><span class="option-body"><span class="option-title">บวม / มีไข้</span><span class="option-desc">บวมที่หน้า คอ หรือมีไข้สูง</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('rootcanal-temp-fallen')"><span class="option-icon">🦷</span><span class="option-body"><span class="option-title">ยาอุดชั่วคราวหลุด</span><span class="option-desc">วัสดุชั่วคราวที่อุดระหว่างรักษาหลุด</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-rootcanal-pain">
+  <button class="back-btn" onclick="goScreen('screen-rootcanal-q1')">← ย้อนกลับ</button>
+  <div class="question-label">รักษารากฟัน — คำถามที่ 2</div>
+  <div class="question-text">รักษามากี่วันแล้ว และปวดระดับไหน?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('rootcanal-pain-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">1–3 วัน ปวดเล็กน้อย–ปานกลาง</span><span class="option-desc">ปวดหลังรักษาปกติ ยังทนได้</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('rootcanal-pain-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">3–7 วัน ปวดไม่ดีขึ้น</span><span class="option-desc">ปวดเท่าเดิมหรือมากขึ้น</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('rootcanal-pain-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">ปวดรุนแรงมาก ทนไม่ได้</span><span class="option-desc">ปวดจนนอนไม่หลับ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ===== CROWN ===== -->
+<div class="screen" id="screen-crown-q1">
+  <button class="back-btn" onclick="goTreatment()">← เปลี่ยนการรักษา</button>
+  <div class="question-label">ครอบฟัน/ฟันปลอม — คำถามที่ 1</div>
+  <div class="question-text">มีอาการอะไร?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('crown-fallen')"><span class="option-icon">🦷</span><span class="option-body"><span class="option-title">ครอบฟัน/ฟันปลอมหลุด</span><span class="option-desc">หลุดทั้งชิ้นออกจากปาก</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('crown-bite')"><span class="option-icon">😬</span><span class="option-body"><span class="option-title">กัดสบไม่ดี / รู้สึกสูงเกิน</span><span class="option-desc">ฟันสบกันไม่ถนัดหลังใส่ครอบ</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('crown-pain')"><span class="option-icon">😣</span><span class="option-body"><span class="option-title">ปวดหรือเสียวที่ฟันซี่นั้น</span><span class="option-desc">ปวดหรือเสียวผิดปกติหลังใส่ครอบ</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ===== WHITENING ===== -->
+<div class="screen" id="screen-whitening-q1">
+  <button class="back-btn" onclick="goTreatment()">← เปลี่ยนการรักษา</button>
+  <div class="question-label">ฟอกสีฟัน — คำถามที่ 1</div>
+  <div class="question-text">มีอาการอะไรหลังฟอก?</div>
+  <div class="options">
+    <button class="option-btn" onclick="goScreen('screen-whitening-sensitive')"><span class="option-icon">⚡</span><span class="option-body"><span class="option-title">เสียวฟันมาก</span><span class="option-desc">เสียวแปลบ โดยเฉพาะเมื่อดื่มเย็น</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('whitening-gum')"><span class="option-icon">😣</span><span class="option-body"><span class="option-title">เหงือกแสบหรือเป็นจุดขาว</span><span class="option-desc">เหงือกสัมผัสน้ำยาฟอก</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-whitening-sensitive">
+  <button class="back-btn" onclick="goScreen('screen-whitening-q1')">← ย้อนกลับ</button>
+  <div class="question-label">ฟอกสีฟัน — คำถามที่ 2</div>
+  <div class="question-text">ฟอกสีฟันมานานแค่ไหนแล้ว?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('whitening-sensitive-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">น้อยกว่า 48 ชั่วโมง</span><span class="option-desc">เพิ่งฟอกเสร็จ</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('whitening-sensitive-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">มากกว่า 48 ชั่วโมง ยังเสียวมาก</span><span class="option-desc">เสียวไม่ยอมลดลง</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- ===== RETAINER ===== -->
+<div class="screen" id="screen-retainer-q1">
+  <button class="back-btn" onclick="goTreatment()">← เปลี่ยนการรักษา</button>
+  <div class="question-label">รีเทนเนอร์ — คำถามที่ 1</div>
+  <div class="question-text">มีปัญหาอะไรกับรีเทนเนอร์?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('retainer-broken')"><span class="option-icon">💔</span><span class="option-body"><span class="option-title">รีเทนเนอร์หัก / แตก</span><span class="option-desc">แตกหักหรือบิดเสียรูป</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="goScreen('screen-retainer-tight')"><span class="option-icon">😬</span><span class="option-body"><span class="option-title">ใส่ไม่เข้า / แน่นผิดปกติ</span><span class="option-desc">รีเทนเนอร์ที่เคยใส่ได้ตอนนี้ใส่ยาก</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('retainer-lost')"><span class="option-icon">🔍</span><span class="option-body"><span class="option-title">รีเทนเนอร์หาย</span><span class="option-desc">หายหรือสูญหาย</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('other')"><span class="option-icon">❓</span><span class="option-body"><span class="option-title">อื่นๆ</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<div class="screen" id="screen-retainer-tight">
+  <button class="back-btn" onclick="goScreen('screen-retainer-q1')">← ย้อนกลับ</button>
+  <div class="question-label">รีเทนเนอร์ — คำถามที่ 2</div>
+  <div class="question-text">ไม่ได้ใส่รีเทนเนอร์มานานแค่ไหน?</div>
+  <div class="options">
+    <button class="option-btn" onclick="showResult('retainer-tight-normal')"><span class="option-icon">🟢</span><span class="option-body"><span class="option-title">น้อยกว่า 1 สัปดาห์</span><span class="option-desc">หยุดใส่ไม่นาน</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('retainer-tight-warning')"><span class="option-icon">🟡</span><span class="option-body"><span class="option-title">1–4 สัปดาห์</span><span class="option-desc">หยุดใส่หลายสัปดาห์</span></span><span class="option-arrow">›</span></button>
+    <button class="option-btn" onclick="showResult('retainer-tight-emergency')"><span class="option-icon">🔴</span><span class="option-body"><span class="option-title">มากกว่า 1 เดือน</span><span class="option-desc">หยุดใส่นานมาก ใส่ไม่เข้าแล้ว</span></span><span class="option-arrow">›</span></button>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div class="screen" id="screen-result">
+  <div id="result-content"></div>
+  <button class="btn-restart" onclick="restart()">🔄 ตรวจสอบอาการใหม่</button>
+  <div class="footer">© Mister Dentist — ข้อมูลนี้ใช้ประกอบการตัดสินใจเบื้องต้นเท่านั้น</div>
+</div>
+
+</div><!-- /#app -->
+
+<script>
+// ===== NAVIGATION =====
+let treatmentScreen = '';
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setProgress(step, total) {
+  const bar = document.getElementById('progressBar');
+  const fill = document.getElementById('progressFill');
+  const text = document.getElementById('progressText');
+  if (!step) { bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  fill.style.width = Math.round((step/total)*100) + '%';
+  text.textContent = 'ขั้นที่ ' + step + ' / ' + total;
+}
+
+function goHome() { setProgress(0); showScreen('screen-home'); }
+function goTreatment() { setProgress(1,3); showScreen('screen-treatment'); }
+function goScreen(id) { setProgress(2,3); showScreen(id); }
+function startChecker() { setProgress(1,3); showScreen('screen-treatment'); }
+function restart() { setProgress(0); showScreen('screen-home'); }
+
+function selectTreatment(t) {
+  treatmentScreen = t;
+  setProgress(2,3);
+  const map = {
+    braces: 'screen-braces-q1',
+    extraction: 'screen-extraction-q1',
+    scaling: 'screen-scaling-q1',
+    filling: 'screen-filling-q1',
+    rootcanal: 'screen-rootcanal-q1',
+    crown: 'screen-crown-q1',
+    whitening: 'screen-whitening-q1',
+    retainer: 'screen-retainer-q1'
+  };
+  showScreen(map[t]);
+}
+
+// ===== RESULTS DATABASE =====
+const R = {
+
+  // ── BRACES ──
+  'braces-wire-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ควรมาวันนี้', title:'ลวดทิ่มแผล', sub:'ลวดที่ทิ่มเนื้อเยื่ออาจทำให้เกิดแผลและการอักเสบ ควรติดต่อคลินิกโดยเร็วที่สุด', fa:['ปั้นขี้ผึ้งออร์โธดอนติกส์ (Orthodontic Wax) กดทับปลายลวดไว้ก่อน','หลีกเลี่ยงอาหารแข็งและเหนียวจนกว่าจะมาคลินิก','ทาน Paracetamol ได้ตามปกติถ้าปวดมาก','อย่าพยายามหักหรืองอลวดด้วยตัวเอง'], ph:true },
+  'braces-wire-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'ลวดระคายเคือง', sub:'ไม่ฉุกเฉิน แต่ควรแจ้งให้คลินิกทราบเพื่อนัดแก้ไข', fa:['ใช้ขี้ผึ้งออร์โธดอนติกส์กดทับส่วนที่ระคาย','บ้วนปากด้วยน้ำเกลืออุ่น','งดอาหารแข็งก่อน','โทรแจ้งคลินิกเพื่อนัดวันที่สะดวก'], ph:true },
+  'braces-wire-safe': { lv:'safe', emoji:'✅', badge:'🟢 ปกติ — รอนัดครั้งถัดไป', title:'ลวดหลุด — ไม่เร่งด่วน', sub:'ลวดหลุดหรือหักแต่ไม่รบกวน สามารถรอนัดตามปกติ', fa:['จดบันทึกว่าลวดหลุดจากซี่ไหนเพื่อแจ้งทันตแพทย์','หลีกเลี่ยงอาหารแข็ง-เหนียว','ถ้าเริ่มระคาย ให้ใช้ขี้ผึ้งออร์โธฯ ปิดไว้'], ph:false },
+  'braces-elastic-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'ยางหลุดหลายตัว', sub:'ยางล็อคลวดไว้กับแบร็กเก็ต ถ้าหลุดหลายตัว การเคลื่อนฟันจะหยุดชะงัก', fa:['ตรวจสอบว่าลวดยังอยู่ในร่องแบร็กเก็ต','อย่าพยายามใส่ยางเองโดยไม่มีอุปกรณ์','โทรแจ้งคลินิกเพื่อนัดใส่ยางใหม่'], ph:true },
+  'braces-elastic-safe': { lv:'safe', emoji:'✅', badge:'🟢 ปกติ — รอนัดครั้งถัดไป', title:'ยางหลุด 1–2 ตัว — ไม่เร่งด่วน', sub:'ยางหลุดไม่กี่ตัวไม่ส่งผลมาก รอแจ้งทันตแพทย์ในนัดถัดไปได้', fa:['จดบันทึกซี่ฟันที่ยางหลุด','งดอาหารแข็งและเหนียว','แจ้งทันตแพทย์ในนัดครั้งถัดไป'], ph:false },
+  'braces-pain-normal': { lv:'safe', emoji:'😌', badge:'🟢 ปกติ — ไม่ต้องกังวล', title:'เจ็บหลังเปลี่ยนลวด — เป็นเรื่องปกติ', sub:'ความเจ็บปวด 2–5 วันหลังเปลี่ยนลวดเป็นเรื่องปกติมาก แสดงว่าฟันกำลังขยับ', fa:['ทาน Paracetamol ตามฉลาก','ทานอาหารอ่อน เช่น โจ๊ก ข้าวต้ม ใน 3–5 วันแรก','บ้วนน้ำเกลืออุ่น 2–3 ครั้ง/วัน','ถ้าเจ็บเกิน 7 วัน หรือมากขึ้น ให้โทรแจ้งคลินิก'], ph:false },
+  'braces-pain-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ควรมาวันนี้', title:'เจ็บรุนแรง — ต้องได้รับการตรวจ', sub:'ความเจ็บปวดที่รบกวนการดำรงชีวิตอาจเกิดจากหลายสาเหตุ', fa:['ทาน Paracetamol ตามฉลากเพื่อบรรเทาเฉพาะหน้า','ห้ามทาน Ibuprofen โดยไม่ปรึกษาแพทย์','ติดต่อคลินิกทันที'], ph:true },
+  'braces-pain-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'เจ็บปานกลางนานผิดปกติ', sub:'ความเจ็บปวดที่ไม่ทุเลาใน 5–7 วัน ควรได้รับการประเมิน', fa:['ทาน Paracetamol บรรเทาอาการ','บ้วนน้ำเกลืออุ่นบ่อยขึ้น','โทรแจ้งคลินิกและอธิบายอาการให้ละเอียด'], ph:true },
+  'braces-bracket-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'แบร็กเก็ตหลุดหลายตัว', sub:'แบร็กเก็ตหลุดหลายตัวจะทำให้การเคลื่อนฟันไม่มีประสิทธิภาพ', fa:['อย่าพยายามติดแบร็กเก็ตเองด้วยกาวทั่วไป','ถ้าแบร็กเก็ตยังค้างบนลวด อย่าถอดออก','หลีกเลี่ยงอาหารแข็ง-เหนียว','โทรแจ้งคลินิกเพื่อนัดติดใหม่'], ph:true },
+  'braces-bracket-safe': { lv:'safe', emoji:'✅', badge:'🟢 ไม่เร่งด่วน — แจ้งในนัดถัดไป', title:'แบร็กเก็ตหลุด 1 ตัว — รอนัดได้', sub:'แบร็กเก็ตหลุด 1 ตัวมักไม่กระทบแผนการรักษาหากลวดยังอยู่', fa:['ถ้ายังค้างอยู่บนลวด ให้ปล่อยไว้อย่างนั้น','ถ้าหลุดทั้งตัว เก็บไว้ในซองพลาสติกนำมาให้หมอ','งดอาหารแข็งและเหนียว'], ph:false },
+
+  // ── EXTRACTION ──
+  'extraction-bleed-normal': { lv:'safe', emoji:'🩸', badge:'🟢 ปกติ — ทำตามคำแนะนำ', title:'เลือดซึมหลังถอนใหม่ๆ — ปกติ', sub:'เลือดซึมใน 1 ชั่วโมงแรกเป็นเรื่องปกติ ทำตามขั้นตอนนี้', fa:['กัดผ้าก๊อซที่คลินิกให้ไว้อย่างน้อย 30–60 นาที','อย่าบ้วนน้ำหรือถ่มน้ำลายในช่วง 2–3 ชั่วโมงแรก','ห้ามดูดน้ำผ่านหลอด','นอนหนุนหมอนสูง 1–2 ใบ'], ph:false },
+  'extraction-bleed-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'เลือดซึมนานกว่าปกติ', sub:'เลือดที่ยังซึมหลัง 6 ชั่วโมงควรได้รับการตรวจสอบ', fa:['ม้วนผ้าก๊อซใหม่กัดทับอีกครั้ง 30 นาที','ถ้าไม่มีผ้าก๊อซ ใช้ถุงชาชาสีเข้มแทนได้ (แทนนินช่วยหยุดเลือด)','อย่ากลั้วปากหรือบ้วนน้ำ','โทรแจ้งคลินิก'], ph:true },
+  'extraction-bleed-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ต้องได้รับการดูแล', title:'เลือดไม่หยุด — ต้องรีบมา', sub:'เลือดที่ไหลมากหรือไม่หยุดเกิน 6 ชั่วโมงอาจมีภาวะแทรกซ้อน', fa:['กัดผ้าก๊อซหรือผ้าสะอาดแน่นๆ ระหว่างเดินทางมาคลินิก','ห้ามทานยาแก้ปวดกลุ่ม Ibuprofen/แอสไพริน — ทำให้เลือดออกมากขึ้น','ติดต่อคลินิกหรือโรงพยาบาลทันที'], ph:true },
+  'extraction-pain-normal': { lv:'safe', emoji:'😌', badge:'🟢 ปกติ — ทำตามคำแนะนำ', title:'ปวดหลังถอนใหม่ๆ — เป็นเรื่องปกติ', sub:'ปวด 2–3 วันแรกเป็นปกติ ยาชาหมดฤทธิ์แล้วจะปวดได้', fa:['ทาน Paracetamol ตามฉลาก ทุก 4–6 ชั่วโมง','ประคบเย็นด้านนอกแก้ม 20 นาที เว้น 20 นาที ในวันแรก','ทานอาหารอ่อน เย็น เช่น ไอศกรีม โยเกิร์ต','หลีกเลี่ยงอาหารแข็ง เผ็ด ร้อน'], ph:false },
+  'extraction-pain-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'ปวดเพิ่มขึ้นหลังวันที่ 3 — อาจเป็น Dry Socket', sub:'ปวดที่เพิ่มขึ้นหลังวันที่ 3 อาจเกิดจากเบ้าฟันแห้ง (Dry Socket) ควรตรวจ', fa:['อย่าแคะหรือสัมผัสเบ้าฟัน','บ้วนน้ำเกลืออุ่นเบาๆ','โทรแจ้งคลินิกเพื่อนัดตรวจ — อาจต้องใส่ยาในเบ้าฟัน'], ph:true },
+  'extraction-pain-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ควรมาตรวจ', title:'ปวดนานผิดปกติ — ต้องตรวจ', sub:'ปวดที่ไม่ดีขึ้นเกิน 7 วันอาจเกิดจากการอักเสบหรือติดเชื้อ', fa:['ทาน Paracetamol บรรเทาชั่วคราว','สังเกตว่ามีไข้ บวม หรือกลิ่นผิดปกติร่วมด้วยไหม','ติดต่อคลินิกเพื่อนัดตรวจโดยเร็ว'], ph:true },
+  'extraction-swelling': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ต้องรีบมา', title:'บวมมาก / มีไข้ — อาจติดเชื้อ', sub:'บวมที่ขยายใหญ่หรือมีไข้หลังถอนฟัน อาจเป็นสัญญาณของการติดเชื้อ', fa:['ห้ามบีบหรือนวดบริเวณที่บวม','วัดไข้ — ถ้าเกิน 38.5°C ต้องรีบมา','ติดต่อคลินิกหรือห้องฉุกเฉินทันที'], ph:true },
+
+  // ── SCALING ──
+  'scaling-bleed-normal': { lv:'safe', emoji:'✅', badge:'🟢 ปกติ — ทำตามคำแนะนำ', title:'เลือดซึมหลังขูดใหม่ๆ — ปกติ', sub:'เหงือกที่มีการอักเสบจะมีเลือดออกได้หลังขูด เป็นเรื่องปกติใน 24 ชั่วโมงแรก', fa:['บ้วนน้ำเกลืออุ่นเบาๆ 2–3 ครั้ง/วัน','แปรงฟันเบามือในวันแรก','งดสูบบุหรี่และแอลกอฮอล์ 24 ชั่วโมง','ถ้ายังซึมมากหลัง 24 ชั่วโมง ให้โทรแจ้งคลินิก'], ph:false },
+  'scaling-bleed-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'เลือดออกเกิน 24 ชั่วโมง — ผิดปกติ', sub:'เลือดที่ยังซึมหลัง 24 ชั่วโมงควรได้รับการตรวจ', fa:['อย่าใช้แปรงสีฟันแรงๆ','บ้วนน้ำเกลืออุ่นเบาๆ','โทรแจ้งคลินิก'], ph:true },
+  'scaling-sensitive': { lv:'safe', emoji:'⚡', badge:'🟢 ปกติ — ชั่วคราว', title:'เสียวฟันหลังขูดหินปูน — ชั่วคราว', sub:'หลังขูดหินปูนรากฟันจะสัมผัสอากาศโดยตรง ทำให้เสียวได้ 1–2 สัปดาห์', fa:['ใช้ยาสีฟันสำหรับฟันเสียว (Sensodyne หรือยี่ห้ออื่น)','หลีกเลี่ยงอาหารเย็นจัด ร้อนจัด หวานจัด ใน 1–2 สัปดาห์','ถ้าเสียวนานเกิน 2 สัปดาห์ ให้แจ้งคลินิก'], ph:false },
+  'scaling-pain': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'ปวดเหงือกหลังขูด — ควรแจ้ง', sub:'ปวดเหงือกที่รุนแรงหรือบวมผิดปกติหลังขูดหินปูนควรได้รับการตรวจ', fa:['บ้วนน้ำเกลืออุ่นลดการอักเสบ','ทาน Paracetamol บรรเทา','โทรแจ้งคลินิก'], ph:true },
+
+  // ── FILLING ──
+  'filling-fallen': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'วัสดุอุดหลุด — ต้องอุดใหม่', sub:'ฟันที่วัสดุอุดหลุดจะเสี่ยงแตกหักและผุมากขึ้น ควรรีบนัดอุดใหม่', fa:['หลีกเลี่ยงการกัดฝั่งที่วัสดุหลุด','หลีกเลี่ยงอาหารเย็น/ร้อน/หวาน เพราะจะเสียว','ถ้าเจ็บมาก ทาน Paracetamol','โทรแจ้งคลินิกเพื่อนัดอุดใหม่'], ph:true },
+  'filling-bite-normal': { lv:'safe', emoji:'✅', badge:'🟢 ปกติ — รอให้ยาชาหมด', title:'กัดไม่ถนัด — ยาชายังไม่หมด', sub:'ยาชาทำให้รู้สึกว่าฟันสูงผิดปกติ ให้รอยาชาหมดฤทธิ์ก่อน 2–4 ชั่วโมง', fa:['รอให้ยาชาหมดฤทธิ์ก่อน 2–4 ชั่วโมง','หลีกเลี่ยงการกัดแรงๆ จนกว่ายาชาจะหมด','ถ้ายาชาหมดแล้วยังสูงอยู่ ให้โทรแจ้งคลินิก'], ph:false },
+  'filling-bite-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'กัดสบไม่ดีหลังยาชาหมด — ควรแจ้ง', sub:'วัสดุอุดที่สูงเกินจะทำให้ปวดกรามได้หากไม่แก้ไข', fa:['งดกัดฝั่งนั้นไว้ก่อน','โทรแจ้งคลินิกเพื่อนัดปรับ Bite (ฟรีถ้าเพิ่งอุด)'], ph:true },
+  'filling-sensitive': { lv:'safe', emoji:'⚡', badge:'🟢 ปกติ — ชั่วคราว', title:'เสียวหลังอุด — ปกติชั่วคราว', sub:'เสียวฟัน 1–2 สัปดาห์หลังอุดเป็นเรื่องปกติ โดยเฉพาะรูฟันที่ลึก', fa:['ใช้ยาสีฟันลดอาการเสียว','หลีกเลี่ยงอาหารเย็น ร้อน หวานจัด','ถ้าเสียวเกิน 2 สัปดาห์หรือปวดมากขึ้น ให้แจ้งคลินิก'], ph:false },
+
+  // ── ROOT CANAL ──
+  'rootcanal-pain-normal': { lv:'safe', emoji:'😌', badge:'🟢 ปกติ — ทำตามคำแนะนำ', title:'ปวดหลังรักษาราก 1–3 วัน — ปกติ', sub:'ปวดหลังรักษารากฟัน 2–3 วันแรกเป็นเรื่องปกติ เนื้อเยื่อรอบๆ กำลังฟื้นตัว', fa:['ทาน Paracetamol ตามฉลาก','หลีกเลี่ยงการกัดฝั่งนั้นจนกว่าจะครอบฟัน','ทานยาปฏิชีวนะให้ครบถ้าหมอสั่ง','ถ้าปวดไม่ดีขึ้นหลัง 3 วัน ให้แจ้งคลินิก'], ph:false },
+  'rootcanal-pain-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'ปวดไม่ดีขึ้นหลัง 3 วัน', sub:'ความเจ็บปวดที่ไม่ทุเลาอาจต้องการการรักษาเพิ่มเติม', fa:['ทาน Paracetamol ต่อไป','บ้วนน้ำเกลืออุ่น','โทรแจ้งคลินิกอธิบายอาการ'], ph:true },
+  'rootcanal-pain-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ต้องรีบมา', title:'ปวดรุนแรงมาก — ต้องตรวจด่วน', sub:'ปวดรุนแรงจนนอนไม่หลับอาจบ่งชี้ถึงการติดเชื้อหรือภาวะแทรกซ้อน', fa:['ทาน Paracetamol บรรเทาชั่วคราว','สังเกตว่ามีบวมหรือมีไข้ร่วมด้วยไหม','ติดต่อคลินิกหรือห้องฉุกเฉินทันที'], ph:true },
+  'rootcanal-swelling': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ต้องรีบมา', title:'บวม/มีไข้หลังรักษาราก — อาจติดเชื้อ', sub:'บวมและมีไข้หลังรักษารากฟันเป็นสัญญาณของการติดเชื้อที่ต้องรักษา', fa:['ห้ามบีบหรือนวดบริเวณที่บวม','ถ้าบวมลามไปคอหรือลิ้นปี่ให้ไปห้องฉุกเฉินทันที','ติดต่อคลินิกโดยด่วน'], ph:true },
+  'rootcanal-temp-fallen': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'ยาอุดชั่วคราวหลุด', sub:'วัสดุชั่วคราวปกป้องคลองรากที่กำลังรักษา ถ้าหลุดควรรีบนัดอุดใหม่', fa:['หลีกเลี่ยงการกัดฝั่งนั้นโดยเด็ดขาด','อย่าแคะหรือสัมผัสโพรงที่เปิดอยู่','โทรแจ้งคลินิกเพื่อนัดอุดยาชั่วคราวใหม่'], ph:true },
+
+  // ── CROWN ──
+  'crown-fallen': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'ครอบฟัน/ฟันปลอมหลุด — นัดใส่ใหม่', sub:'ครอบฟันที่หลุดต้องได้รับการยึดใหม่โดยทันตแพทย์', fa:['เก็บครอบฟันหรือฟันปลอมไว้ในซองพลาสติก นำมาให้หมอ','อย่าพยายามติดเองด้วยกาวทั่วไป — อันตราย','หลีกเลี่ยงการกัดฝั่งนั้น','โทรแจ้งคลินิกเพื่อนัดยึดใหม่'], ph:true },
+  'crown-bite': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'กัดสบไม่ดีหลังใส่ครอบ', sub:'ครอบฟันที่ Bite ไม่ถูกต้องจะทำให้ปวดกรามและฟันข้างๆ ได้', fa:['งดกัดฝั่งนั้นแรงๆ','โทรแจ้งคลินิกเพื่อนัดปรับ Bite'], ph:true },
+  'crown-pain': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'ปวด/เสียวหลังใส่ครอบ', sub:'ปวดหรือเสียวที่ผิดปกติหลังใส่ครอบควรได้รับการตรวจ', fa:['ทาน Paracetamol บรรเทา','หลีกเลี่ยงอาหารร้อน เย็น แข็ง','โทรแจ้งคลินิก'], ph:true },
+
+  // ── WHITENING ──
+  'whitening-sensitive-normal': { lv:'safe', emoji:'⚡', badge:'🟢 ปกติ — ชั่วคราว', title:'เสียวหลังฟอก — ปกติใน 48 ชม.แรก', sub:'เสียวฟัน 24–48 ชั่วโมงหลังฟอกสีเป็นเรื่องปกติมาก', fa:['ใช้ยาสีฟันลดอาการเสียว','หลีกเลี่ยงอาหาร/เครื่องดื่มเย็น ร้อน หวานจัด 48 ชั่วโมง','ถ้ามียาเจล Desensitizer ที่คลินิกให้มา ให้ใช้ตามคำแนะนำ'], ph:false },
+  'whitening-sensitive-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'เสียวนานผิดปกติหลังฟอก', sub:'เสียวที่ไม่ดีขึ้นหลัง 48 ชั่วโมงควรได้รับการตรวจ', fa:['ใช้ยาสีฟันลดอาการเสียวต่อไป','งดฟอกซ้ำจนกว่าจะหาย','โทรแจ้งคลินิก'], ph:true },
+  'whitening-gum': { lv:'safe', emoji:'⚠️', badge:'🟢 ปกติ — หายได้เอง', title:'เหงือกแสบหลังฟอก — ชั่วคราว', sub:'จุดขาวหรือแสบที่เหงือกจากน้ำยาฟอกสีมักหายใน 24–48 ชั่วโมง', fa:['บ้วนน้ำสะอาดหรือน้ำเกลืออุ่น','อย่าใช้แปรงสีฟันแรงในบริเวณนั้น','ถ้าแสบมากขึ้นหรือไม่ดีขึ้นหลัง 48 ชม. ให้โทรแจ้งคลินิก'], ph:false },
+
+  // ── RETAINER ──
+  'retainer-broken': { lv:'warning', emoji:'💔', badge:'🟡 ควรโทรแจ้งคลินิก', title:'รีเทนเนอร์หัก — ต้องทำใหม่', sub:'รีเทนเนอร์ที่หักหรือแตกหยุดทำงาน ฟันอาจเริ่มขยับกลับได้', fa:['หยุดใส่รีเทนเนอร์ที่หักทันที อาจบาดเหงือก','เก็บไว้นำมาให้หมอดู','โทรแจ้งคลินิกเพื่อนัดทำรีเทนเนอร์ใหม่โดยเร็ว'], ph:true },
+  'retainer-tight-normal': { lv:'safe', emoji:'✅', badge:'🟢 ปกติ — ค่อยๆ ใส่ได้', title:'แน่นเล็กน้อย — ฟันเริ่มขยับ', sub:'แน่นเล็กน้อยหลังหยุดใส่ไม่กี่วัน ฟันเริ่มขยับนิดหน่อย แต่ยังแก้ได้', fa:['ค่อยๆ ใส่ให้เป็นเวลาทุกคืนจนชิน','ทาน Paracetamol ถ้าเจ็บตอนใส่ครั้งแรก','ใส่นานขึ้นทีละน้อย — เริ่มจาก 2–3 ชั่วโมง/วัน','ถ้าใส่ไม่เข้าเลยหลังพยายาม 2–3 วัน ให้แจ้งคลินิก'], ph:false },
+  'retainer-tight-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรโทรแจ้งคลินิก', title:'แน่นมาก — ฟันขยับไปพอสมควร', sub:'หยุดใส่หลายสัปดาห์ทำให้ฟันขยับกลับ ควรให้ทันตแพทย์ตรวจ', fa:['อย่าฝืนใส่จนเจ็บมาก เพราะอาจทำให้ฟันและรีเทนเนอร์เสียหาย','โทรแจ้งคลินิกเพื่อตรวจว่าต้องทำรีเทนเนอร์ใหม่ไหม'], ph:true },
+  'retainer-tight-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ควรมาตรวจ — ฟันอาจขยับมาก', title:'หยุดใส่นาน — ฟันอาจขยับกลับมาก', sub:'หยุดใส่รีเทนเนอร์นานกว่า 1 เดือน ฟันอาจขยับกลับมากจนต้องจัดฟันใหม่', fa:['อย่าฝืนใส่รีเทนเนอร์เก่า','มาพบทันตแพทย์เพื่อตรวจฟันและวางแผนการรักษาต่อ'], ph:true },
+  'retainer-lost': { lv:'warning', emoji:'🔍', badge:'🟡 ควรโทรแจ้งคลินิก', title:'รีเทนเนอร์หาย — ต้องทำใหม่', sub:'ถ้าไม่ใส่รีเทนเนอร์ ฟันจะเริ่มขยับกลับได้ภายใน 2–4 สัปดาห์', fa:['โทรแจ้งคลินิกเพื่อนัดทำรีเทนเนอร์ใหม่โดยเร็ว','ยิ่งนัดเร็วยิ่งดี เพราะฟันยังยังไม่ขยับมาก'], ph:true },
+
+
+  // ── WISDOM TOOTH ──
+  'wisdom-bleed-normal': { lv:'safe', emoji:'🩸', badge:'🟢 ปกติ — ทำตามคำแนะนำ', title:'เลือดซึมหลังผ่าใหม่ๆ — ปกติ', sub:'การผ่าฟันคุดมีเลือดซึมมากกว่าถอนฟันปกติ เลือดซึม 1–2 ชั่วโมงแรกเป็นเรื่องปกติ', fa:['กัดผ้าก๊อซที่คลินิกให้ไว้อย่างน้อย 45–60 นาที','อย่าบ้วนน้ำ ถ่มน้ำลาย หรือดูดผ่านหลอดในช่วง 24 ชั่วโมงแรก','นอนหนุนหมอนสูง 2–3 ใบ เพื่อลดเลือดออก','ประคบเย็นด้านนอกแก้ม 20 นาที เว้น 20 นาที'], ph:false },
+  'wisdom-bleed-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรติดต่อคลินิก', title:'เลือดซึมนานกว่าปกติ', sub:'เลือดที่ยังซึมหลัง 2–8 ชั่วโมงหลังผ่าฟันคุด ควรได้รับการดูแล', fa:['ม้วนผ้าก๊อซใหม่กัดทับแน่นๆ อีก 30–45 นาที','ถ้าไม่มีผ้าก๊อซ ใช้ถุงชาดำชงเย็นแทนได้ (แทนนินช่วยหยุดเลือด)','ห้ามบ้วนน้ำหรือกลั้วปาก','ติดต่อคลินิก'], ph:true },
+  'wisdom-bleed-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ต้องรีบมา', title:'เลือดไม่หยุด — ต้องได้รับการดูแล', title:'เลือดไม่หยุดหลังผ่าฟันคุด', sub:'เลือดที่ไหลมากหรือไม่หยุดเกิน 8 ชั่วโมงอาจมีภาวะแทรกซ้อนต้องรักษา', fa:['กัดผ้าก๊อซหรือผ้าสะอาดแน่นๆ ระหว่างเดินทาง','ห้ามทาน Ibuprofen หรือแอสไพริน — ทำให้เลือดออกมากขึ้น','ติดต่อคลินิกหรือห้องฉุกเฉินทันที'], ph:true },
+  'wisdom-pain-normal': { lv:'safe', emoji:'😌', badge:'🟢 ปกติ — ทำตามคำแนะนำ', title:'ปวดหลังผ่าใหม่ๆ — เป็นเรื่องปกติ', sub:'การผ่าฟันคุดจะปวดมากกว่าถอนฟันปกติ ปวด 3–5 วันแรกเป็นเรื่องปกติ', fa:['ทาน Paracetamol ตามฉลาก ทุก 4–6 ชั่วโมง','ถ้าหมอสั่ง Ibuprofen ให้ทานสลับกับ Paracetamol ตามคำแนะนำ','ประคบเย็นด้านนอกแก้ม 20 นาที เว้น 20 นาที วันที่ 1–2','วันที่ 3 เป็นต้นไป เปลี่ยนเป็นประคบอุ่นแทน เพื่อลดบวม','ทานอาหารอ่อน เย็น เช่น โจ๊ก ไอศกรีม โยเกิร์ต','ทานยาปฏิชีวนะให้ครบถ้าหมอสั่ง'], ph:false },
+  'wisdom-pain-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรติดต่อคลินิก', title:'ปวดเพิ่มขึ้นหลังวันที่ 4 — อาจเป็น Dry Socket', sub:'ปวดที่เพิ่มขึ้นหลังวันที่ 3–4 หลังผ่าฟันคุด อาจเกิดจากเบ้าฟันแห้ง (Dry Socket)', fa:['อย่าแคะหรือสัมผัสบริเวณที่ผ่า','บ้วนน้ำเกลืออุ่นเบาๆ หลังมื้ออาหาร','ติดต่อคลินิกเพื่อนัดตรวจ — อาจต้องใส่ยาในเบ้าฟัน'], ph:true },
+  'wisdom-pain-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ควรมาตรวจ', title:'ปวดนานผิดปกติ — ต้องตรวจ', sub:'ปวดที่ไม่ดีขึ้นเกิน 7 วันหลังผ่าฟันคุด อาจเกิดจากการอักเสบหรือติดเชื้อ', fa:['ทาน Paracetamol บรรเทาชั่วคราว','สังเกตว่ามีไข้ บวม กลิ่นผิดปกติ หรือกลืนลำบากร่วมด้วยไหม','ติดต่อคลินิกเพื่อนัดตรวจโดยเร็ว'], ph:true },
+  'wisdom-swelling': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ต้องรีบมา', title:'บวมมาก / มีไข้ — อาจติดเชื้อ', sub:'บวมที่ขยายใหญ่ขึ้นหลังวันที่ 3 หรือมีไข้สูง อาจเป็นสัญญาณการติดเชื้อ', fa:['บวมในช่วง 2–3 วันแรกเป็นเรื่องปกติ แต่ถ้าบวมมากขึ้นหลังวันที่ 3 ให้รีบมา','ห้ามบีบหรือนวดบริเวณที่บวม','ถ้าบวมลามไปที่คอ กลืนลำบาก หรืออ้าปากไม่ได้ — ไปห้องฉุกเฉินทันที','วัดไข้ — ถ้าเกิน 38.5°C ต้องรีบมา'], ph:true },
+  'wisdom-stitch': { lv:'warning', emoji:'🪡', badge:'🟡 ควรติดต่อคลินิก', title:'ไหมหลุดก่อนกำหนด', sub:'ไหมที่เย็บปิดแผลหลังผ่าฟันคุดช่วยป้องกันการติดเชื้อ ถ้าหลุดก่อนกำหนดควรแจ้งคลินิก', fa:['อย่าแคะหรือดึงไหมที่เหลืออยู่','บ้วนน้ำเกลืออุ่นเบาๆ เพื่อรักษาความสะอาด','สังเกตว่ามีเลือดออกหรือปวดเพิ่มขึ้นไหม','ติดต่อคลินิกเพื่อตรวจแผล — อาจต้องเย็บใหม่หรือใส่ยา'], ph:true },
+  'wisdom-numb': { lv:'warning', emoji:'😶', badge:'🟡 ควรติดต่อคลินิก', title:'ชาปาก/ริมฝีปากนานผิดปกติ', sub:'ชาเล็กน้อยหลังผ่าฟันคุดเป็นเรื่องปกติใน 24–48 ชั่วโมงแรก แต่ถ้าชานานกว่านั้นควรแจ้งคลินิก', fa:['ยาชาปกติจะหมดฤทธิ์ใน 4–8 ชั่วโมง','ถ้ายังชาหลัง 48 ชั่วโมง อาจเกิดจากเส้นประสาทถูกกระทบกระเทือนชั่วคราว','ห้ามกัดหรือแคะบริเวณที่ชา เพราะอาจทำให้เกิดแผลโดยไม่รู้ตัว','ติดต่อคลินิกเพื่อรับการประเมิน'], ph:true },
+
+  // ── MINI-SCREW ──
+  'screw-loose-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรติดต่อคลินิก', title:'สกรูโยก — ควรแจ้งคลินิก', sub:'สกรูที่โยกจะส่งแรงกดฟันได้ไม่เต็มที่ ทำให้แผนการรักษาช้าลง', fa:['อย่าแคะหรือโยกสกรูเองเด็ดขาด — อาจทำให้หลุดหรือเนื้อเยื่ออักเสบ','งดอาหารแข็งและเหนียวบริเวณนั้น','บ้วนน้ำเกลืออุ่นเบาๆ เพื่อรักษาความสะอาด','ติดต่อคลินิกเพื่อนัดตรวจและขันสกรูใหม่'], ph:true },
+  'screw-loose-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ควรมาตรวจโดยเร็ว', title:'สกรูโยกมาก / เกือบหลุด', sub:'สกรูที่โยกมากมีความเสี่ยงหลุดเข้าปากและกลืนลงไปได้ ควรมาตรวจโดยเร็ว', fa:['อย่าแคะหรือสัมผัสสกรู','งดอาหารทุกชนิดที่ต้องเคี้ยว','ถ้าสกรูหลุดออกมา ให้เก็บไว้ในซองพลาสติก นำมาให้หมอ','ติดต่อคลินิกเพื่อนัดตรวจด่วน'], ph:true },
+  'screw-fallen': { lv:'warning', emoji:'❌', badge:'🟡 ควรติดต่อคลินิก', title:'สกรูหลุดออกมา — นัดใส่ใหม่', sub:'สกรูที่หลุดออกมาทำให้แผนการรักษาหยุดชะงัก ต้องประเมินว่าต้องฝังใหม่ไหม', fa:['เก็บสกรูไว้ในซองพลาสติกหรือกล่องเล็กๆ นำมาให้หมอด้วย','ตรวจดูว่ามีเลือดออกบริเวณที่สกรูหลุดไหม','ถ้ามีเลือดออก ใช้ผ้าก๊อซสะอาดกดเบาๆ','บ้วนน้ำเกลืออุ่นเพื่อรักษาความสะอาด','ติดต่อคลินิกเพื่อนัดประเมิน'], ph:true },
+  'screw-cheek-wound': { lv:'emergency', emoji:'🚨', badge:'🔴 ควรมาตรวจโดยเร็ว', title:'สกรูขูดแก้มจนมีแผล', sub:'แผลในปากจากสกรูอาจอักเสบและลุกลามได้ถ้าไม่ได้รับการดูแล', fa:['ถ้ามีขี้ผึ้งออร์โธดอนติกส์ (Orthodontic Wax) ให้ปั้นปิดทับตัวสกรูไว้ก่อน','บ้วนน้ำเกลืออุ่นเบาๆ เพื่อรักษาความสะอาดของแผล','งดอาหารแข็ง เผ็ด เค็ม ที่จะระคายเคืองแผล','ติดต่อคลินิกเพื่อนัดปรับตำแหน่งสกรูหรือตัดส่วนที่ขูดออก'], ph:true },
+  'screw-cheek-mild': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรติดต่อคลินิก', title:'สกรูครูดแก้ม — ควรแจ้งคลินิก', sub:'ถ้าปล่อยไว้อาจเกิดแผลได้ ควรแจ้งคลินิกเพื่อปรับก่อนที่จะรุนแรงขึ้น', fa:['ใช้ขี้ผึ้งออร์โธดอนติกส์ปิดทับตัวสกรูไว้ก่อนเพื่อลดการครูด','บ้วนน้ำเกลืออุ่นเบาๆ','โทรแจ้งคลินิกเพื่อนัดปรับ'], ph:true },
+  'screw-pain-normal': { lv:'safe', emoji:'😌', badge:'🟢 ปกติ — ทำตามคำแนะนำ', title:'ปวดหลังฝังสกรูใหม่ๆ — ปกติ', sub:'ปวดและบวมเล็กน้อย 3–5 วันแรกหลังฝังสกรูเป็นเรื่องปกติ', fa:['ทาน Paracetamol ตามฉลากเพื่อบรรเทา','บ้วนน้ำเกลืออุ่น 2–3 ครั้ง/วัน เพื่อลดการอักเสบ','งดอาหารแข็ง เหนียว หรืออาหารที่ต้องเคี้ยวหนักใน 3–5 วันแรก','ทำความสะอาดรอบสกรูด้วยแปรงซอกฟันหรือ interdental brush','ถ้าปวดไม่ดีขึ้นหลัง 5 วัน ให้โทรแจ้งคลินิก'], ph:false },
+  'screw-pain-warning': { lv:'warning', emoji:'⚠️', badge:'🟡 ควรติดต่อคลินิก', title:'ปวด/บวมนานผิดปกติ', sub:'อาการปวดหรือบวมที่ไม่ดีขึ้นหลัง 5 วัน อาจเกิดจากการอักเสบของเนื้อเยื่อรอบสกรู', fa:['บ้วนน้ำเกลืออุ่นบ่อยขึ้น','ทำความสะอาดรอบสกรูให้ดี อาหารที่ติดค้างอาจทำให้อักเสบ','โทรแจ้งคลินิกเพื่อนัดตรวจ'], ph:true },
+  'screw-pain-emergency': { lv:'emergency', emoji:'🚨', badge:'🔴 ฉุกเฉิน — ควรมาตรวจ', title:'บวมมาก / หนอง / ไข้ — อาจติดเชื้อ', sub:'สัญญาณเหล่านี้บ่งบอกถึงการติดเชื้อบริเวณสกรู ต้องได้รับการรักษาโดยเร็ว', fa:['อย่าบีบหรือแคะบริเวณที่บวม','วัดไข้ — ถ้าเกิน 38.5°C ต้องรีบมา','ติดต่อคลินิกทันที'], ph:true },
+  'screw-bleed': { lv:'warning', emoji:'🩸', badge:'🟡 ควรติดต่อคลินิก', title:'เลือดออกบริเวณสกรู', sub:'เลือดซึมรอบสกรูอาจเกิดจากเหงือกอักเสบหรือสกรูโยก', fa:['ใช้ผ้าก๊อซสะอาดกดเบาๆ ที่บริเวณที่มีเลือด','บ้วนน้ำเกลืออุ่นเบาๆ','ตรวจดูว่าสกรูโยกหรือไม่','ถ้าเลือดไม่หยุดใน 30 นาที หรือสกรูโยกร่วมด้วย ให้โทรแจ้งคลินิก'], ph:true },
+
+  // ── OTHER ──
+  'other': { lv:'warning', emoji:'💬', badge:'🔵 ปรึกษาเจ้าหน้าที่', title:'อาการที่ไม่แน่ใจ — ติดต่อคลินิก', sub:'สำหรับอาการที่ไม่อยู่ในรายการ ควรติดต่อคลินิกเพื่อรับคำแนะนำที่ถูกต้อง', fa:['ถ่ายรูปอาการไว้ก่อนถ้าทำได้','จดบันทึกว่าอาการเริ่มเมื่อไหร่ รุนแรงแค่ไหน','โทรหรือแชท LINE OA เพื่อปรึกษาเจ้าหน้าที่'], ph:true }
+};
+
+// ===== RENDER RESULT =====
+function showResult(key) {
+  const r = R[key];
+  if (!r) return;
+  setProgress(3,3);
+
+  const cardClass = r.lv === 'emergency' ? 'result-emergency' : r.lv === 'warning' ? 'result-warning' : 'result-safe';
+  const faHtml = r.fa.map(t => `<li>${t}</li>`).join('');
+  const phoneHtml = r.ph ? `
+    <button class="btn-contact" onclick="contactClinic()">💬 ติดต่อคลินิก</button>
+  ` : '';
+
+  document.getElementById('result-content').innerHTML = `
+    <div class="result-card ${cardClass}">
+      <span class="result-emoji">${r.emoji}</span>
+      <div class="result-badge">${r.badge}</div>
+      <div class="result-title">${r.title}</div>
+      <div class="result-subtitle">${r.sub}</div>
+    </div>
+    <div class="firstaid-box">
+      <h3>🩹 สิ่งที่ควรทำตอนนี้</h3>
+      <ul>${faHtml}</ul>
+    </div>
+    ${phoneHtml}
+    <div class="disclaimer">
+      <strong>⚠️ ข้อสังเกต:</strong> ข้อมูลนี้ใช้ประเมินเบื้องต้นเท่านั้น ไม่ใช่การวินิจฉัยทางการแพทย์ หากอาการไม่ดีขึ้นหรือรุนแรงขึ้น กรุณาติดต่อทันตแพทย์โดยตรง
+    </div>
+  `;
+  showScreen('screen-result');
+}
+
+// ===== LIFF INIT =====
+const LIFF_ID = 'YOUR_LIFF_ID'; // ← ใส่ LIFF ID ที่นี่
+
+liff.init({ liffId: LIFF_ID }).catch(err => {
+  console.warn('LIFF init failed:', err);
+});
+
+function contactClinic() {
+  const msg = 'เลือกสาขาที่จะทำการนัดหมาย';
+  if (liff.isInClient()) {
+    liff.sendMessages([{ type: 'text', text: msg }])
+      .then(() => liff.closeWindow())
+      .catch(err => console.error('sendMessages error:', err));
+  } else {
+    // fallback สำหรับทดสอบนอก LINE
+    alert('ข้อความที่จะส่ง: "' + msg + '"\n(ใช้งานได้เต็มรูปแบบเมื่อเปิดใน LINE เท่านั้น)');
+  }
+}
+</script>
+</body>
+</html>
